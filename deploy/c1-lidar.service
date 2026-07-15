@@ -1,0 +1,18 @@
+[Unit]
+Description=C1 lidar RF2O Hector SLAM UART3 chain
+After=systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=simple
+User=lckfb
+WorkingDirectory=/home/lckfb/catkin_ws
+Environment=ROS_HOME=/home/lckfb/.ros
+ExecStart=/bin/bash -lc 'source /opt/ros/noetic/setup.bash && source /home/lckfb/catkin_ws/devel/setup.bash && exec roslaunch lidar_pose_ros c1_rf2o_slam_uart.launch'
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

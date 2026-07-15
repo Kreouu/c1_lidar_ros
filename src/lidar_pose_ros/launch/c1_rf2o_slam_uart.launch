@@ -1,0 +1,53 @@
+<launch>
+  <arg name="serial_port" default="/dev/serial/by-id/usb-Silicon_Labs_CP2102N_USB_to_UART_Bridge_Controller_9a3e7bc8cc6ff01188648f301045c30f-if00-port0"/>
+  <arg name="uart_port" default="/dev/ttyS3"/>
+
+  <node pkg="rplidar_ros" type="rplidarNode" name="rplidar_c1" output="screen">
+    <param name="serial_port" value="$(arg serial_port)"/>
+    <param name="serial_baudrate" value="460800"/>
+    <param name="frame_id" value="laser"/>
+    <param name="inverted" value="false"/>
+    <param name="angle_compensate" value="true"/>
+    <param name="scan_frequency" value="10.0"/>
+    <param name="scan_mode" value="Standard"/>
+  </node>
+
+  <!-- The mounted C1 points 180 degrees opposite base_link. -->
+  <node pkg="tf" type="static_transform_publisher" name="base_to_laser"
+        args="0 0 0 3.141592653589793 0 0 base_link laser 100"/>
+
+  <node pkg="rf2o_laser_odometry" type="rf2o_laser_odometry_node"
+        name="rf2o_laser_odometry" output="screen">
+    <param name="laser_scan_topic" value="/scan"/>
+    <param name="odom_topic" value="/odom_rf2o"/>
+    <param name="publish_tf" value="true"/>
+    <param name="base_frame_id" value="base_link"/>
+    <param name="odom_frame_id" value="odom"/>
+    <param name="init_pose_from_topic" value=""/>
+    <param name="freq" value="10.0"/>
+    <param name="verbose" value="false"/>
+  </node>
+
+  <node pkg="hector_mapping" type="hector_mapping" name="hector_mapping" output="screen">
+    <remap from="scan" to="/scan"/>
+    <param name="map_frame" value="map"/>
+    <param name="odom_frame" value="odom"/>
+    <param name="base_frame" value="base_link"/>
+    <param name="pub_map_odom_transform" value="true"/>
+    <param name="use_tf_scan_transformation" value="true"/>
+    <param name="use_tf_pose_start_estimate" value="false"/>
+    <param name="map_resolution" value="0.05"/>
+    <param name="map_size" value="1024"/>
+    <param name="map_update_distance_thresh" value="0.10"/>
+    <param name="map_update_angle_thresh" value="0.04"/>
+    <param name="update_factor_free" value="0.4"/>
+    <param name="update_factor_occupied" value="0.9"/>
+  </node>
+
+  <node pkg="lidar_pose_ros" type="corrected_pose_uart.py"
+        name="corrected_pose_uart" output="screen" required="true">
+    <param name="port" value="$(arg uart_port)"/>
+    <param name="rate" value="10.0"/>
+    <param name="stale_timeout" value="0.5"/>
+  </node>
+</launch>
